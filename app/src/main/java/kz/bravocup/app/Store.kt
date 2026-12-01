@@ -7,21 +7,26 @@ class AppState {
     var balance by mutableStateOf(20000)
     val contests = mutableStateListOf(
         Contest(1, "Классика литературы", 10000, 0, 10, 4),
-        Contest(2, "Знаток книг", 5000, 500, 20, 7)
+        Contest(2, "Знаток книг", 5000, 500, 20, 7, password = "1234")
     )
     private var nextId = 3
 
-    fun create(title: String, prize: Int, fee: Int, max: Int): String? {
-        if (title.isBlank()) return "Введите название"
+    fun create(title: String, prize: Int, fee: Int, max: Int, password: String): String? {
+        val name = title.trim()
+        if (name.isBlank()) return "Введите название"
+        if (contests.any { it.title.trim().equals(name, ignoreCase = true) })
+            return "Такое название уже занято"
         if (prize < MIN_PRIZE) return "Минимальный приз $MIN_PRIZE ₸"
         if (max < 2) return "Минимум 2 участника"
+        if (password.isNotEmpty() && password.length < 4) return "Пароль минимум 4 символа"
         if (prize > balance) return "Не хватает денег на балансе"
         balance -= prize
-        contests.add(0, Contest(nextId++, title, prize, fee, max, 0, mine = true))
+        contests.add(0, Contest(nextId++, name, prize, fee, max, 0, mine = true, password = password))
         return null
     }
 
-    fun join(c: Contest): String? {
+    fun join(c: Contest, pass: String): String? {
+        if (c.password.isNotEmpty() && pass != c.password) return "Неверный пароль"
         if (c.fee > balance) return "Не хватает денег на балансе"
         balance -= c.fee
         return null
