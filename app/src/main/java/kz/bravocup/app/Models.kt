@@ -2,37 +2,58 @@ package kz.bravocup.app
 
 const val MIN_PRIZE = 5000
 const val COMMISSION = 10
+const val MAX_ATTEMPTS = 3
 const val TIME_LIMIT = 15
-const val QN = 5 // вопросов в одной игре
+const val QN = 5
+
+// bots = диапазон очков соперников в демо
+data class Game(val id: String, val emoji: String, val bots: IntRange)
+
+val GAMES = listOf(
+    Game("quiz", "📚", 150..520),
+    Game("math", "➗", 40..160),
+    Game("tap", "👆", 45..95),
+    Game("memory", "🧠", 30..110)
+)
+
+fun gameOf(id: String) = GAMES.first { it.id == id }
 
 data class Question(val text: String, val options: List<String>, val correct: Int)
+
+data class Player(val name: String, val best: Int, val me: Boolean = false)
 
 data class Contest(
     val id: Int,
     val title: String,
+    val gameId: String,
     val prize: Int,
     val fee: Int,
     val maxPlayers: Int,
-    val players: Int,
-    val status: String = "open",
-    val winner: String = "",
+    val endsAt: Long,
+    val splits: List<Int>,
+    val players: List<Player> = emptyList(),
+    val attempts: Int = 0,
+    val joined: Boolean = false,
     val mine: Boolean = false,
     val password: String = "",
-    val played: Boolean = false
+    val finished: Boolean = false
 )
 
-data class Entry(val name: String, val score: Int, val time: Int, val me: Boolean)
+fun Contest.sorted() = players.sortedByDescending { it.best }
+fun Contest.myPlace() = sorted().indexOfFirst { it.me } + 1
+fun Contest.myBest() = players.firstOrNull { it.me }?.best ?: 0
+fun Contest.net() = (prize + fee * players.size) * (100 - COMMISSION) / 100
 
 data class HistoryItem(
     val date: String,
     val title: String,
+    val gameId: String,
     val place: Int,
     val total: Int,
     val score: Int,
-    val seconds: Int,
     val delta: Int,
     val balanceAfter: Int,
-    val board: List<Entry>
+    val board: List<Player>
 )
 
 val QUESTIONS = listOf(
