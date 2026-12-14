@@ -28,18 +28,19 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 
 @Composable
-fun MessagesScreen(st: AppState) {
+fun MessagesScreen(st: AppState, onOpenChat: (String) -> Unit) {
     var sub by remember { mutableStateOf(0) }
     Text(t("messages"), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-    TabRow(selectedTabIndex = sub) {
-        listOf("m_notif", "m_hist", "m_bal").forEachIndexed { i, k ->
+    ScrollableTabRow(selectedTabIndex = sub, edgePadding = 0.dp) {
+        listOf("m_notif", "m_chats", "m_hist", "m_bal").forEachIndexed { i, k ->
             Tab(selected = sub == i, onClick = { sub = i }, text = { Text(t(k), maxLines = 1) })
         }
     }
     Spacer(Modifier.height(8.dp))
     when (sub) {
         0 -> NoticesTab(st)
-        1 -> HistoryTab(st)
+        1 -> ChatsTab(st, onOpenChat)
+        2 -> HistoryTab(st)
         else -> BalanceTab(st)
     }
 }
@@ -50,6 +51,17 @@ fun noticeText(n: Notice): String = when (n.type) {
     "attempt" -> tf("n_attempt", n.title, n.a, n.b, n.c, n.d, n.e)
     "finished" -> tf("n_finished", n.title, n.a, n.b, n.c, n.d, n.e,
         if (n.a <= n.f) t("n_fin_in") else tf("n_fin_out", n.f))
+    "task_taken" -> tf("n_task_taken", n.title, if (n.a == 0) t("free") else "${n.a} 🪙")
+    "task_proof" -> tf("n_task_proof", n.title)
+    "task_ok" -> tf("n_task_ok", n.title, n.a)
+    "task_end" -> tf("n_task_end", n.title, when {
+        n.a in 1..n.f && n.e > 0 -> tf("n_task_win", n.a, n.e)
+        n.b == 3 -> tf("n_task_full", n.f)
+        else -> t("n_task_none")
+    })
+    "task_host" -> tf("n_task_host", n.title, n.a, n.b)
+    "transfer" -> tf("n_transfer", n.title, n.a, n.b)
+    "canceled" -> tf("n_canceled", n.title, n.a)
     "topup" -> tf("n_topup", n.a, n.b)
     else -> tf("n_bonus", n.a, n.b)
 }

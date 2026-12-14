@@ -28,14 +28,24 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 
 @Composable
-fun SettingsScreen(st: AppState) {
+fun SettingsScreen(st: AppState, onBack: () -> Unit) {
     var soundOn by remember { mutableStateOf(Sound.enabled) }
     var musicOn by remember { mutableStateOf(Music.enabled) }
     val wins = st.history.count { it.place == 1 }
     val net = st.history.sumOf { it.delta }
 
     Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(t("settings"), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = onBack) { Text("←") }
+            Text(t("settings"), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        }
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("🕶 ${t("me_nick")}: ${st.myNick}", fontWeight = FontWeight.Bold)
+                Text("🆔 ${t("me_id")}: ${st.myId}")
+                Text(t("anon_note"), style = MaterialTheme.typography.bodySmall)
+            }
+        }
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text("📊 ${t("stats")}", style = MaterialTheme.typography.titleMedium)

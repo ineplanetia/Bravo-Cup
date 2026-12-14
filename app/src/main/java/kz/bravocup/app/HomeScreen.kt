@@ -28,13 +28,14 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 
 @Composable
-fun HomeScreen(st: AppState, onWallet: () -> Unit, onTournaments: () -> Unit, onPractice: (String) -> Unit) {
+fun HomeScreen(st: AppState, onWallet: () -> Unit, onTournaments: () -> Unit, onPractice: (String) -> Unit, onSettings: () -> Unit) {
     Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("🏆 Bravo Cup", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Text(t("welcome"), style = MaterialTheme.typography.bodySmall)
             }
+            Text("⚙️", fontSize = 24.sp, modifier = Modifier.clickable { onSettings() }.padding(8.dp))
             Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.surfaceVariant) {
                 Row(Modifier.padding(start = 12.dp, top = 4.dp, bottom = 4.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("🪙 ${st.balance}", fontWeight = FontWeight.Bold)

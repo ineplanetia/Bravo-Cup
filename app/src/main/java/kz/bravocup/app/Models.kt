@@ -42,7 +42,9 @@ data class Contest(
     val joined: Boolean = false,
     val mine: Boolean = false,
     val password: String = "",
-    val finished: Boolean = false
+    val finished: Boolean = false,
+    val startsAt: Long = 0L,
+    val canceled: Boolean = false
 )
 
 fun Contest.sorted() = players.sortedByDescending { it.best }
@@ -120,4 +122,44 @@ val QDEFS = listOf(
     q("Какой город был столицей Казахстана до Астаны?", "Астанаға дейін Қазақстанның астанасы қай қала болған?", "Which city was the capital of Kazakhstan before Astana?",
         listOf("Алматы", "Караганда", "Шымкент"), listOf("Almaty", "Karaganda", "Shymkent"), 0,
         listOf("Алматы", "Қарағанды", "Шымкент"))
+)
+
+data class Proof(val uri: String, val video: Boolean, val note: String, val date: String)
+
+// status: 0 ждёт проверки, 1 принято, 2 отклонено
+data class Submission(val user: String, val note: String, val video: Boolean, val status: Int)
+
+// state (моё состояние): 0 не взял, 1 взял, 2 на проверке, 3 принято, 4 отклонено
+data class Task(
+    val id: Int,
+    val title: String,
+    val desc: String,
+    val prize: Int,
+    val fee: Int,
+    val maxTakers: Int,
+    val endsAt: Long,
+    val splits: List<Int>,
+    val owner: String,
+    val mine: Boolean,
+    val takers: Int,
+    val state: Int = 0,
+    val proofs: List<Proof> = emptyList(),
+    val approvedBefore: Int = 0,
+    val subs: List<Submission> = emptyList(),
+    val accepted: List<String> = emptyList(),
+    val finished: Boolean = false,
+    val startsAt: Long = 0L,
+    val canceled: Boolean = false
+)
+
+fun Task.net() = (prize + fee * takers) * (100 - COMMISSION) / 100
+
+data class Msg(
+    val sender: String,
+    val mine: Boolean,
+    val text: String,
+    val uri: String = "",
+    val video: Boolean = false,
+    val time: String = "",
+    val system: Boolean = false
 )

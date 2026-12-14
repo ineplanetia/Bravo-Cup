@@ -29,6 +29,7 @@ fun ListScreen(st: AppState, onPlay: (Contest) -> Unit) {
     var dialogErr by remember { mutableStateOf("") }
     var err by remember { mutableStateOf("") }
     var open by remember { mutableStateOf(-1) }
+    var cancelTarget by remember { mutableStateOf<Contest?>(null) }
 
     Text(t("tournaments"), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
     Text(t("tip"), style = MaterialTheme.typography.bodySmall)
@@ -62,10 +63,13 @@ fun ListScreen(st: AppState, onPlay: (Contest) -> Unit) {
                     Text(c.splits.mapIndexed { i, p -> "${MEDALS[i]} ${c.net() * p / 100} 🪙" }.joinToString("   "))
                     Text("${t("entry")}: " + if (c.fee == 0) t("free") else "${c.fee} 🪙")
                     Text("${t("players")}: ${c.players.size}/${c.maxPlayers}")
-                    if (c.finished) {
+                    if (c.canceled) {
+                        Text("❌ ${t("canceled")}")
+                    } else if (c.finished) {
                         val w = c.players.firstOrNull()
                         Text("${t("finished")} · ${t("winner")}: " + if (w == null) "-" else if (w.me) t("you") else w.name)
                     } else {
+                        if (st.now < c.startsAt) Text("🕒 ${t("starts_in")}: ${fmtLeft(c.startsAt - st.now)}")
                         Text("⏳ ${t("time_left")}: ${fmtLeft(c.endsAt - st.now)}")
                     }
                     if (c.joined) Text("${t("my_rank")}: ${c.myPlace()}/${c.players.size} · ${t("my_best")}: ${c.myBest()}", fontWeight = FontWeight.Bold)
@@ -78,10 +82,12 @@ fun ListScreen(st: AppState, onPlay: (Contest) -> Unit) {
                             }) { Text(t("join")) }
                         }
                         if (c.joined) {
-                            if (c.attempts < MAX_ATTEMPTS)
+                            if (st.now < c.startsAt) Text("🕒 ${t("starts_in")}: ${fmtLeft(c.startsAt - st.now)}")
+                            else if (c.attempts < MAX_ATTEMPTS)
                                 Button(onClick = { Sound.click(); onPlay(c) }) { Text("${t("play")} (${MAX_ATTEMPTS - c.attempts})") }
                             else Text(t("no_attempts"))
                         }
+                        if (c.mine && st.now < c.startsAt) TextButton(onClick = { cancelTarget = c }) { Text("↩️ ${t("cancel_t")}") }
                         TextButton(onClick = { st.finish(c.id) }) { Text(t("end_now")) }
                     }
                     if (open == c.id) {
@@ -115,6 +121,17 @@ fun ListScreen(st: AppState, onPlay: (Contest) -> Unit) {
                 }) { Text(t("enter")) }
             },
             dismissButton = { TextButton(onClick = { target = null }) { Text(t("cancel")) } }
+        )
+    }
+
+    val ct = cancelTarget
+    if (ct != null) {
+        AlertDialog(
+            onDismissRequest = { cancelTarget = null },
+            title = { Text(t("cancel_t")) },
+            text = { Text(tf("cancel_q", ct.prize)) },
+            confirmButton = { TextButton(onClick = { st.cancelContest(ct.id); cancelTarget = null }) { Text("OK") } },
+            dismissButton = { TextButton(onClick = { cancelTarget = null }) { Text(t("cancel")) } }
         )
     }
 }

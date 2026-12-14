@@ -51,6 +51,8 @@ fun App() {
     var tab by remember { mutableStateOf(0) }
     var playing by remember { mutableStateOf<Contest?>(null) }
     var wallet by remember { mutableStateOf(false) }
+    var chatId by remember { mutableStateOf<String?>(null) }
+    var taskId by remember { mutableStateOf<Int?>(null) }
     var last by remember { mutableStateOf<Triple<Int, Int, String>?>(null) } // очки, id турнира, игра
 
     LaunchedEffect(Unit) { while (true) { delay(1000); st.tick() } }
@@ -58,7 +60,9 @@ fun App() {
     fun go(i: Int) {
         tab = i
         wallet = false
-        if (i == 3) st.unread = 0
+        chatId = null
+        taskId = null
+        if (i == 4) st.unread = 0
     }
 
     Box(Modifier.fillMaxSize()) {
@@ -67,7 +71,7 @@ fun App() {
             containerColor = Color.Transparent,
             contentColor = MaterialTheme.colorScheme.onBackground,
             bottomBar = {
-                if (playing == null) NavigationBar {
+                if (playing == null && chatId == null) NavigationBar {
                     NavigationBarItem(selected = tab == 0, onClick = { go(0) },
                         icon = { Text("🏠") }, label = { Text(t("home"), maxLines = 1) })
                     NavigationBarItem(selected = tab == 1, onClick = { go(1) },
@@ -81,28 +85,36 @@ fun App() {
                             ) { Text("+", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold) }
                         })
                     NavigationBarItem(selected = tab == 3, onClick = { go(3) },
-                        icon = { BadgedBox(badge = { if (st.unread > 0) Badge { Text("${st.unread}") } }) { Text("✉️") } },
-                        label = { Text(t("messages"), maxLines = 1) })
+                        icon = { Text("📝") }, label = { Text(t("tasks"), maxLines = 1) })
                     NavigationBarItem(selected = tab == 4, onClick = { go(4) },
-                        icon = { Text("⚙️") }, label = { Text(t("settings"), maxLines = 1) })
+                        icon = {
+                            val badge = st.unread + st.chats.sumOf { it.unread }
+                            BadgedBox(badge = { if (badge > 0) Badge { Text("$badge") } }) { Text("✉️") }
+                        },
+                        label = { Text(t("messages"), maxLines = 1) })
                 }
             }
         ) { pad ->
             Column(Modifier.padding(pad).padding(horizontal = 16.dp, vertical = 8.dp)) {
                 val p = playing
+                val ch = chatId
+                val tk = taskId
                 when {
                     p != null -> PlayScreen(p) { score ->
                         if (p.id < 0) st.practiceScore(p.gameId, score) else st.submit(p.id, score)
                         last = Triple(score, p.id, p.gameId)
                         playing = null
                     }
+                    ch != null -> ChatScreen(st, ch) { chatId = null }
                     wallet -> WalletScreen(st) { wallet = false }
+                    tk != null -> TaskDetailScreen(st, tk, onBack = { taskId = null }, onChat = { chatId = it })
                     tab == 0 -> HomeScreen(st, onWallet = { wallet = true }, onTournaments = { go(1) },
-                        onPractice = { playing = practiceContest(it) })
+                        onPractice = { playing = practiceContest(it) }, onSettings = { go(5) })
                     tab == 1 -> ListScreen(st, onPlay = { playing = it })
-                    tab == 2 -> CreateScreen(st) { go(1) }
-                    tab == 3 -> MessagesScreen(st)
-                    else -> SettingsScreen(st)
+                    tab == 2 -> CreateScreen(st, onDone = { go(1) }, onDoneTask = { go(3) })
+                    tab == 3 -> TasksScreen(st, onOpen = { taskId = it })
+                    tab == 4 -> MessagesScreen(st, onOpenChat = { chatId = it })
+                    else -> SettingsScreen(st, onBack = { go(0) })
                 }
             }
         }
@@ -134,7 +146,7 @@ fun App() {
             },
             confirmButton = { TextButton(onClick = { last = null }) { Text("OK") } },
             dismissButton = {
-                if (c != null) TextButton(onClick = { last = null; go(3) }) { Text(t("r_to_msgs")) }
+                if (c != null) TextButton(onClick = { last = null; go(4) }) { Text(t("r_to_msgs")) }
             }
         )
     }
