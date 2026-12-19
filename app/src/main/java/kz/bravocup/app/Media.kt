@@ -1,6 +1,9 @@
 package kz.bravocup.app
 
+import android.content.Context
+import android.content.Intent
 import android.graphics.BitmapFactory
+import android.media.MediaMetadataRetriever
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -38,22 +41,45 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+// Открывает файл во внешнем просмотрщике телефона (галерея / видеоплеер)
+fun openMedia(ctx: Context, uri: String, video: Boolean) {
+    try {
+        val i = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(Uri.parse(uri), if (video) "video/*" else "image/*")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        ctx.startActivity(i)
+    } catch (e: Exception) {
+        // нет подходящего приложения или доступ закрыт
+    }
+}
+
 @Composable
 fun Thumb(uri: String, video: Boolean, size: Dp = 90.dp) {
     val ctx = LocalContext.current
     val bmp = remember(uri) {
-        if (video) null else try {
-            val o = BitmapFactory.Options().apply { inSampleSize = 8 }
-            ctx.contentResolver.openInputStream(Uri.parse(uri))?.use { BitmapFactory.decodeStream(it, null, o) }?.asImageBitmap()
+        try {
+            if (video) {
+                val r = MediaMetadataRetriever()
+                r.setDataSource(ctx, Uri.parse(uri))
+                val f = r.getFrameAtTime(0)
+                r.release()
+                f?.asImageBitmap()
+            } else {
+                val o = BitmapFactory.Options().apply { inSampleSize = 8 }
+                ctx.contentResolver.openInputStream(Uri.parse(uri))?.use { BitmapFactory.decodeStream(it, null, o) }?.asImageBitmap()
+            }
         } catch (e: Exception) {
             null
         }
     }
     Box(
-        Modifier.size(size).clip(RoundedCornerShape(12.dp)).background(Color(0x33808080)),
+        Modifier.size(size).clip(RoundedCornerShape(12.dp)).background(Color(0x33808080))
+            .clickable { openMedia(ctx, uri, video) },
         contentAlignment = Alignment.Center
     ) {
         if (bmp != null) Image(bmp, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         else Text(if (video) "🎬" else "🖼", fontSize = 30.sp)
+        if (video) Text("▶", fontSize = 26.sp, color = Color.White)
     }
 }
