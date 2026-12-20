@@ -118,48 +118,69 @@ fun CompareGame(onDone: (Int) -> Unit) {
 }
 
 // ---------- Найди лишнего ----------
-private val ODD = listOf("😀" to "😃", "🍎" to "🍅", "🐶" to "🐕", "🙂" to "😊", "🍊" to "🍑", "🌕" to "🌝")
+private val ODD_SETS = listOf(
+    listOf("😀" to "😃", "🙂" to "😊", "😺" to "😸"),
+    listOf("🍎" to "🍅", "🍊" to "🍑", "🍇" to "🫐"),
+    listOf("🐶" to "🐕", "🐱" to "🐈", "🐭" to "🐹"),
+    listOf("🌕" to "🌝", "⭐" to "✨", "🔵" to "🔘"),
+    listOf("❤️" to "🧡", "💙" to "💜", "💚" to "🤍")
+)
 
 @Composable
 fun OddGame(onDone: (Int) -> Unit) {
-    TimedRounds(10, 5, onDone) { round, answer ->
-        val setup = remember(round) { Triple(ODD.random(), Random.nextInt(9), Random.nextBoolean()) }
-        val pair = setup.first
+    val rounds = 12
+    TimedRounds(rounds, 5, onDone) { round, answer ->
+        val stage = round / 3
+        val gridSize = minOf(16, 9 + stage * 4)
+        val cols = if (gridSize <= 9) 3 else 4
+        val setup = remember(round) {
+            val pair = ODD_SETS.random().random()
+            Triple(pair, Random.nextInt(gridSize), Random.nextBoolean())
+        }
         val pos = setup.second
-        val main = if (setup.third) pair.first else pair.second
-        val odd = if (setup.third) pair.second else pair.first
-        for (r in 0 until 3) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (c in 0 until 3) {
-                    val i = r * 3 + c
+        val main = if (setup.third) setup.first.first else setup.first.second
+        val odd = if (setup.third) setup.first.second else setup.first.first
+        for (r in 0 until (gridSize + cols - 1) / cols) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (c in 0 until cols) {
+                    val i = r * cols + c
+                    if (i >= gridSize) { Spacer(Modifier.weight(1f)); continue }
                     Button(
                         onClick = { answer(i == pos) },
-                        modifier = Modifier.weight(1f).height(72.dp),
+                        modifier = Modifier.weight(1f).height(58.dp),
                         contentPadding = PaddingValues(0.dp)
-                    ) { Text(if (i == pos) odd else main, fontSize = 30.sp) }
+                    ) { Text(if (i == pos) odd else main, fontSize = 22.sp) }
                 }
             }
         }
     }
 }
 
-// ---------- По порядку (таблица 1..16) ----------
+// ---------- По порядку (размер растёт с каждым уровнем) ----------
 @Composable
 fun OrderGame(onDone: (Int) -> Unit) {
-    val nums = remember { (1..16).shuffled() }
+    var size by remember { mutableStateOf(9) }
+    var nums by remember { mutableStateOf((1..9).shuffled()) }
     var next by remember { mutableStateOf(1) }
     var wrong by remember { mutableStateOf(0) }
+    var cleared by remember { mutableStateOf(0) }
     var left by remember { mutableStateOf(60) }
     var done by remember { mutableStateOf(false) }
     val start = remember { System.currentTimeMillis() }
+
+    fun nextLevel() {
+        cleared++
+        size = minOf(16, size + 3)
+        nums = (1..size).shuffled()
+        next = 1
+    }
 
     fun finish() {
         if (done) return
         done = true
         val sec = ((System.currentTimeMillis() - start) / 1000).toInt()
-        val found = next - 1
-        val bonus = if (found == 16) maxOf(0, 120 - sec * 3) else 0
-        onDone(maxOf(0, found * 10 + bonus - wrong * 5))
+        val bonus = maxOf(0, 60 - sec)
+        onDone(maxOf(0, cleared * 60 + (next - 1) * 8 + bonus - wrong * 5))
     }
 
     LaunchedEffect(Unit) {
@@ -167,22 +188,27 @@ fun OrderGame(onDone: (Int) -> Unit) {
         finish()
     }
 
+    val cols = if (size <= 9) 3 else 4
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("⏱ $left ${t("sec")}   🔢 $next / 16   ❌ $wrong")
-        for (r in 0 until 4) {
+        Text("⏱ $left ${t("sec")}   ${t("level")} ${cleared + 1}   🔢 $next/$size   ❌ $wrong")
+        for (r in 0 until (size + cols - 1) / cols) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (c in 0 until 4) {
-                    val n = nums[r * 4 + c]
+                for (c in 0 until cols) {
+                    val idx = r * cols + c
+                    if (idx >= size) { Spacer(Modifier.weight(1f)); continue }
+                    val n = nums[idx]
                     val got = n < next
                     Button(
                         onClick = {
-                            if (n == next) { next++; Sound.tap(); if (next > 16) finish() }
-                            else { wrong++; Sound.bad() }
+                            if (n == next) {
+                                next++; Sound.tap()
+                                if (next > size) { if (size >= 16) finish() else nextLevel() }
+                            } else { wrong++; Sound.bad() }
                         },
                         enabled = !got,
-                        modifier = Modifier.weight(1f).height(64.dp),
+                        modifier = Modifier.weight(1f).height(60.dp),
                         contentPadding = PaddingValues(0.dp)
-                    ) { Text(if (got) "✓" else "$n", fontSize = 22.sp) }
+                    ) { Text(if (got) "✓" else "$n", fontSize = 20.sp) }
                 }
             }
         }

@@ -1,5 +1,6 @@
 package kz.bravocup.app
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -53,16 +54,31 @@ fun App() {
     var wallet by remember { mutableStateOf(false) }
     var chatId by remember { mutableStateOf<String?>(null) }
     var taskId by remember { mutableStateOf<Int?>(null) }
+    var inDurak by remember { mutableStateOf(false) }
     var last by remember { mutableStateOf<Triple<Int, Int, String>?>(null) } // очки, id турнира, игра
 
     LaunchedEffect(Unit) { while (true) { delay(1000); st.tick() } }
+
+    // Кнопка "Назад": сначала выходим из текущего экрана внутрь приложения,
+    // и только с "Главной" передаём нажатие системе (закрытие приложения).
+    BackHandler(enabled = playing != null || wallet || chatId != null || taskId != null || inDurak || tab != 0) {
+        when {
+            chatId != null -> chatId = null
+            playing != null -> playing = null
+            inDurak -> inDurak = false
+            taskId != null -> taskId = null
+            wallet -> wallet = false
+            tab != 0 -> tab = 0
+        }
+    }
 
     fun go(i: Int) {
         tab = i
         wallet = false
         chatId = null
         taskId = null
-        if (i == 4) st.unread = 0
+        inDurak = false
+        if (i == 5) st.unread = 0
     }
 
     Box(Modifier.fillMaxSize()) {
@@ -71,7 +87,7 @@ fun App() {
             containerColor = Color.Transparent,
             contentColor = MaterialTheme.colorScheme.onBackground,
             bottomBar = {
-                if (playing == null && chatId == null) NavigationBar {
+                if (playing == null && chatId == null && !inDurak) NavigationBar {
                     NavigationBarItem(selected = tab == 0, onClick = { go(0) },
                         icon = { Text("🏠") }, label = { Text(t("home"), maxLines = 1) })
                     NavigationBarItem(selected = tab == 1, onClick = { go(1) },
@@ -79,14 +95,16 @@ fun App() {
                     NavigationBarItem(selected = tab == 2, onClick = { go(2) }, alwaysShowLabel = false,
                         icon = {
                             Box(
-                                Modifier.size(46.dp).clip(RoundedCornerShape(14.dp))
+                                Modifier.size(42.dp).clip(RoundedCornerShape(13.dp))
                                     .background(Brush.linearGradient(listOf(Color(0xFF7C4DFF), Color(0xFFFF4081)))),
                                 contentAlignment = Alignment.Center
-                            ) { Text("+", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold) }
+                            ) { Text("+", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold) }
                         })
                     NavigationBarItem(selected = tab == 3, onClick = { go(3) },
                         icon = { Text("📝") }, label = { Text(t("tasks"), maxLines = 1) })
                     NavigationBarItem(selected = tab == 4, onClick = { go(4) },
+                        icon = { Text("🃏") }, label = { Text(t("duels"), maxLines = 1) })
+                    NavigationBarItem(selected = tab == 5, onClick = { go(5) },
                         icon = {
                             val badge = st.unread + st.chats.sumOf { it.unread }
                             BadgedBox(badge = { if (badge > 0) Badge { Text("$badge") } }) { Text("✉️") }
@@ -107,13 +125,15 @@ fun App() {
                     }
                     ch != null -> ChatScreen(st, ch) { chatId = null }
                     wallet -> WalletScreen(st) { wallet = false }
+                    inDurak -> DurakScreen(onExit = { inDurak = false })
                     tk != null -> TaskDetailScreen(st, tk, onBack = { taskId = null }, onChat = { chatId = it })
                     tab == 0 -> HomeScreen(st, onWallet = { wallet = true }, onTournaments = { go(1) },
-                        onPractice = { playing = practiceContest(it) }, onSettings = { go(5) })
+                        onPractice = { playing = practiceContest(it) }, onSettings = { go(6) })
                     tab == 1 -> ListScreen(st, onPlay = { playing = it })
                     tab == 2 -> CreateScreen(st, onDone = { go(1) }, onDoneTask = { go(3) })
                     tab == 3 -> TasksScreen(st, onOpen = { taskId = it })
-                    tab == 4 -> MessagesScreen(st, onOpenChat = { chatId = it })
+                    tab == 4 -> DuelsScreen(onPlayDurak = { inDurak = true })
+                    tab == 5 -> MessagesScreen(st, onOpenChat = { chatId = it })
                     else -> SettingsScreen(st, onBack = { go(0) })
                 }
             }
@@ -146,7 +166,7 @@ fun App() {
             },
             confirmButton = { TextButton(onClick = { last = null }) { Text("OK") } },
             dismissButton = {
-                if (c != null) TextButton(onClick = { last = null; go(4) }) { Text(t("r_to_msgs")) }
+                if (c != null) TextButton(onClick = { last = null; go(5) }) { Text(t("r_to_msgs")) }
             }
         )
     }
