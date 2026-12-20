@@ -290,6 +290,16 @@ private val S = mapOf(
     "dk_your_turn" to listOf("Ваш ход", "Сіздің кезегіңіз", "Your turn"),
     "dk_bot_turn" to listOf("Ход бота...", "Боттың кезегі...", "Bot's turn..."),
     "dk_back" to listOf("Назад", "Артқа", "Back"),
+    "dk_draw" to listOf("Ничья 🤝", "Тең ойын 🤝", "Draw 🤝"),
+    "dk_bot" to listOf("Бот", "Бот", "Bot"),
+    "dk_ready" to listOf("Готово", "Дайын", "Done"),
+    "dk_thinking" to listOf("Бот думает...", "Бот ойланып жатыр...", "Bot is thinking..."),
+    "dk_bot_takes" to listOf("Бот берёт карты", "Бот карталарды алады", "Bot is taking the cards"),
+    "dk_bot_takes_add" to listOf("Бот берёт карты. Подкиньте ещё или нажмите «Готово»", "Бот карталарды алады. Тағы тастаңыз немесе «Дайын» басыңыз", "Bot is taking the cards. Add more or tap Done"),
+    "dk_you_take" to listOf("Вы берёте карты", "Сіз карталарды аласыз", "You are taking the cards"),
+    "dk_beaten_auto" to listOf("Отбито!", "Қайтарылды!", "Beaten!"),
+    "dk_beaten" to listOf("Отбито! Подкиньте карту или нажмите «Бито»", "Қайтарылды! Карта тастаңыз немесе «Бито» басыңыз", "Beaten! Add a card or tap Done"),
+    "dk_defend_hint" to listOf("Отбейтесь или возьмите карты", "Қайтарыңыз немесе алыңыз", "Beat the card or take them"),
     "q_note" to listOf("Вопросы викторины пока только на русском", "Викторина сұрақтары әзірге тек орысша", "Quiz questions are in Russian for now")
 )
 
