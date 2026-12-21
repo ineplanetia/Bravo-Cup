@@ -42,33 +42,27 @@ data class DurakView(
     val over: Boolean, val result: Int, // 1 - вы не дурак, 2 - вы дурак, 3 - ничья
     val acting: Int, val canPass: Boolean, val showTake: Boolean, val canCatch: Boolean,
     val event: String, val transfer: Boolean, val cheat: Boolean, val stake: Int,
-    val unbeaten: Int, val gameId: Int
+    val unbeaten: Int, val gameId: Int, val idle: Int
 ) {
     val trump: Int get() = trumpCard.suit
 }
 
+// Без подсказок: только кто сейчас ходит и что происходит на столе
 fun statusOf(v: DurakView): String {
     if (v.over) return when (v.result) {
         1 -> L("Вы победили! 🎉", "Сіз жеңдіңіз! 🎉", "You won! 🎉")
         2 -> L("Вы остались в дураках 🤡", "Сіз ақымақ болып қалдыңыз 🤡", "You are the durak 🤡")
         else -> L("Ничья 🤝", "Тең ойын 🤝", "Draw 🤝")
     }
+    if (v.acting == v.me) return L("Ваш ход", "Сіздің кезегіңіз", "Your move")
     val d = v.names[v.defender]
     val a = v.names[v.attacker]
     return when {
-        v.table.isEmpty() -> if (v.attacker == v.me) L("Ваш ход: выберите карту", "Сіздің кезегіңіз: карта таңдаңыз", "Your move: pick a card")
-            else L("Ходит $a...", "$a жүріп жатыр...", "$a is attacking...")
-        v.taking -> when {
-            v.defender == v.me -> L("Вы берёте карты. Остальные подкидывают...", "Сіз карта аласыз. Басқалар тастап жатыр...", "You take the cards. Others add more...")
-            v.canPass -> L("$d берёт карты. Подкиньте ещё или нажмите «Готово»", "$d карта алады. Тағы тастаңыз немесе «Дайын» басыңыз", "$d takes the cards. Add more or tap Done")
-            else -> L("$d берёт карты", "$d карта алады", "$d is taking the cards")
-        }
-        v.unbeaten > 0 -> if (v.defender == v.me) {
-            if (v.playable.any { it }) L("Отбейтесь, переведите или нажмите «Беру»", "Қайтарыңыз, аударыңыз немесе «Аламын» басыңыз", "Beat, transfer or tap Take")
-            else L("Нечем бить: нажмите «Беру»", "Қайтаратын карта жоқ: «Аламын» басыңыз", "Nothing to beat with: tap Take")
-        } else L("$d отбивается...", "$d қайтарып жатыр...", "$d is defending...")
-        else -> if (v.canPass) L("Отбито! Подкиньте карту или нажмите «Бито»", "Қайтарылды! Карта тастаңыз немесе «Бито» басыңыз", "Beaten! Add a card or tap Done")
-            else L("Отбито!", "Қайтарылды!", "Beaten!")
+        v.table.isEmpty() -> L("Ходит $a...", "$a жүріп жатыр...", "$a is attacking...")
+        v.taking -> if (v.defender == v.me) L("Вы берёте карты", "Сіз карта аласыз", "You take the cards")
+            else L("$d берёт карты", "$d карта алады", "$d is taking the cards")
+        v.unbeaten > 0 -> L("$d отбивается...", "$d қайтарып жатыр...", "$d is defending...")
+        else -> L("Отбито!", "Қайтарылды!", "Beaten!")
     }
 }
 
@@ -97,6 +91,7 @@ class DurakGame(
     var durak = -1
     var lastCheat: CheatMark? = null
     var event = ""
+    var idleLeft = 0 // сколько секунд осталось у игрока на ход
     private var defStart = 6
     private val passed = mutableSetOf<Int>()
     private val outOrder = mutableListOf<Int>()
@@ -404,7 +399,7 @@ class DurakGame(
             attacker, defender, taking, over, resultFor(me),
             actor(), canPass(me), !over && defender == me && !taking && unbeaten() > 0,
             cfg.cheat && !over && !isOut(me) && table.isNotEmpty(),
-            event, cfg.transfer, cfg.cheat, cfg.stake, unbeaten(), gameId
+            event, cfg.transfer, cfg.cheat, cfg.stake, unbeaten(), gameId, idleLeft
         )
     }
 }

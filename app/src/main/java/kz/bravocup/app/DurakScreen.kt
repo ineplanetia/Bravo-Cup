@@ -2,7 +2,7 @@ package kz.bravocup.app
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateColorAsState
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -448,9 +448,25 @@ fun DurakTable(st: AppState, ctl: TableCtl, onLeave: () -> Unit) {
                 ctl.refresh()
             }
         }
+        // 40 секунд без хода: игрок выходит из игры
+        LaunchedEffect(ctl.tick, g) {
+            val a = g.actor()
+            if (!g.over && a >= 0 && g.isHuman(a)) {
+                for (sec in 40 downTo 1) { ctl.pushIdle(sec); delay(1000) }
+                ctl.kick(a)
+            } else if (g.idleLeft != 0) ctl.pushIdle(0)
+        }
     }
     val v = ctl.view
-    if (v == null) {
+    if (ctl is LocalCtl && ctl.kicked) {
+        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(
+                "⏱ " + L("Вы вышли из игры: 40 секунд без действий", "Сіз ойыннан шықтыңыз: 40 секунд әрекетсіз", "You left the game: 40 seconds without action"),
+                fontWeight = FontWeight.Bold
+            )
+            Button(onClick = onLeave) { Text(t("dk_back")) }
+        }
+    } else if (v == null) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text(L("Загрузка...", "Жүктелуде...", "Loading...")) }
     } else {
         DurakTableBody(st, v, ctl, onLeave)
@@ -567,7 +583,7 @@ fun DurakTableBody(st: AppState, v: DurakView, ctl: TableCtl, onLeave: () -> Uni
                     Row(Modifier.padding(vertical = 3.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         for (pair in rowPairs) {
                             Box(Modifier.size(50.dp + 12.dp, 72.dp + 12.dp)) {
-                                Appear(pair.first) { PlayingCard(pair.first, 50.dp, 72.dp, highlight = pair.second == null && v.defender == v.me && !v.taking) }
+                                Appear(pair.first) { PlayingCard(pair.first, 50.dp, 72.dp) }
                                 val d = pair.second
                                 if (d != null) Box(Modifier.offset(x = 12.dp, y = 12.dp)) { Appear(d) { PlayingCard(d, 50.dp, 72.dp) } }
                             }
@@ -585,6 +601,10 @@ fun DurakTableBody(st: AppState, v: DurakView, ctl: TableCtl, onLeave: () -> Uni
             fontWeight = FontWeight.Bold, fontSize = 15.sp
         )
 
+        if (!v.over && v.acting == v.me && v.idle in 1..40) Text(
+            "⏱ ${v.idle}", Modifier.fillMaxWidth(), color = if (v.idle <= 10) Color(0xFFFF8A80) else Color.White,
+            textAlign = TextAlign.Center, fontWeight = FontWeight.Bold
+        )
         if (v.cheat && !v.over) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)) {
                 Button(
@@ -638,9 +658,8 @@ fun DurakTableBody(st: AppState, v: DurakView, ctl: TableCtl, onLeave: () -> Uni
             style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold
         )
         Fan(v.hand, 62.dp, 90.dp) { i, c ->
-            val can = v.playable.getOrElse(i) { false }
             Appear(v.gameId, minOf(i, 5) * 100) {
-                PlayingCard(c, 62.dp, 90.dp, dim = !v.over && !can && !sneakyOn) {
+                PlayingCard(c, 62.dp, 90.dp) {
                     act(DAct(if (sneakyOn) "cheat" else "play", c))
                 }
             }

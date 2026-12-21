@@ -42,7 +42,7 @@ fun DurakView.toJson(): JSONObject {
     o.put("over", over).put("result", result).put("acting", acting)
     o.put("canPass", canPass).put("showTake", showTake).put("canCatch", canCatch)
     o.put("event", event).put("transfer", transfer).put("cheat", cheat).put("stake", stake)
-    o.put("unbeaten", unbeaten).put("gameId", gameId)
+    o.put("unbeaten", unbeaten).put("gameId", gameId).put("idle", idle)
     return o
 }
 
@@ -63,7 +63,7 @@ fun durakViewFromJson(o: JSONObject): DurakView {
         o.getBoolean("over"), o.getInt("result"), o.getInt("acting"),
         o.getBoolean("canPass"), o.getBoolean("showTake"), o.getBoolean("canCatch"),
         o.getString("event"), o.getBoolean("transfer"), o.getBoolean("cheat"), o.getInt("stake"),
-        o.getInt("unbeaten"), o.getInt("gameId")
+        o.getInt("unbeaten"), o.getInt("gameId"), o.optInt("idle", 0)
     )
 }
 
@@ -194,6 +194,13 @@ class DurakServer(private val port: Int = DURAK_PORT) {
         for (p in peers) if (p.alive) sendTo(p, JSONObject().put("t", "view").put("v", game.viewFor(p.seat).toJson()))
     }
 
+    // выгнать игрока за бездействие
+    fun kick(seat: Int) {
+        val p = peers.firstOrNull { it.seat == seat && it.alive } ?: return
+        sendTo(p, JSONObject().put("t", "kicked"))
+        sender.execute { try { p.sock.close() } catch (e: Exception) { } }
+    }
+
     fun aliveSeats(): Set<Int> = peers.filter { it.alive }.map { it.seat }.toSet()
 
     fun close() {
@@ -234,6 +241,7 @@ class DurakClient(private val host: String, private val port: Int, private val n
                         "full" -> fail(L("Комната занята или игра уже началась", "Бөлме толы немесе ойын басталған", "Room is full or the game has started"))
                         "start" -> { cfg = cfgOf(o.getJSONObject("cfg")); startCount++; phase = 2 }
                         "view" -> view = durakViewFromJson(o.getJSONObject("v"))
+                        "kicked" -> { closed = true; fail(L("Вы вышли из игры: 40 секунд без действий", "Сіз ойыннан шықтыңыз: 40 секунд әрекетсіз", "You left the game: 40 seconds without action")) }
                     }
                 }
                 if (!closed) fail(L("Хост отключился", "Хост ажыратылды", "Host disconnected"))
@@ -287,6 +295,8 @@ class LocalCtl(
     var tick by mutableStateOf(0)
         private set
     override val canAgain = true
+    var kicked by mutableStateOf(false)
+        private set
 
     init {
         server?.let { s ->
@@ -302,6 +312,21 @@ class LocalCtl(
         view = game.viewFor(0)
         server?.broadcast(game)
         tick++
+    }
+
+    // обновить таймер хода без перезапуска ботов
+    fun pushIdle(s: Int) {
+        game.idleLeft = s
+        view = game.viewFor(0)
+        server?.broadcast(game)
+    }
+
+    // игрок 40 секунд ничего не делал: он выходит из игры, дальше за него ходит бот
+    fun kick(seat: Int) {
+        if (seat == 0) kicked = true else server?.kick(seat)
+        game.dropHuman(seat)
+        game.idleLeft = 0
+        refresh()
     }
 
     fun apply(seat: Int, a: DAct): Boolean {
