@@ -81,8 +81,12 @@ fun App() {
         if (i == 5) st.unread = 0
     }
 
+    val inGame = playing != null || inDurak
+    // при входе в игру включается новая случайная мелодия
+    LaunchedEffect(inGame) { if (inGame) Music.next() }
+
     Box(Modifier.fillMaxSize()) {
-        AnimatedBackground()
+        AnimatedBackground(inGame)
         Scaffold(
             containerColor = Color.Transparent,
             contentColor = MaterialTheme.colorScheme.onBackground,
@@ -125,7 +129,7 @@ fun App() {
                     }
                     ch != null -> ChatScreen(st, ch) { chatId = null }
                     wallet -> WalletScreen(st) { wallet = false }
-                    inDurak -> DurakScreen(onExit = { inDurak = false })
+                    inDurak -> DurakScreen(st, onExit = { inDurak = false })
                     tk != null -> TaskDetailScreen(st, tk, onBack = { taskId = null }, onChat = { chatId = it })
                     tab == 0 -> HomeScreen(st, onWallet = { wallet = true }, onTournaments = { go(1) },
                         onPractice = { playing = practiceContest(it) }, onSettings = { go(6) })

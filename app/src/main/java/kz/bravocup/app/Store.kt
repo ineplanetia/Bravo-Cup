@@ -50,6 +50,20 @@ class AppState {
         note("topup", a = coins, b = balance)
     }
 
+    fun duelStake(amount: Int, title: String): Boolean {
+        if (amount <= 0) return true
+        if (amount > balance) return false
+        balance -= amount
+        tx("fee", title, -amount)
+        return true
+    }
+
+    fun duelPayout(amount: Int, title: String, commission: Int = 0) {
+        if (amount <= 0) return
+        balance += amount
+        tx("prize", title, amount, commission)
+    }
+
     fun dailyBonus(): Boolean {
         if (bonusTaken) return false
         bonusTaken = true
